@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>VisionPrint AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+ body{font-family:system-ui,sans-serif;max-width:820px;margin:30px auto;padding:0 16px;color:#1a1a2e}
+ h1{margin-bottom:0} .sub{color:#666;margin-top:4px}
+ .row{display:flex;gap:16px;margin:20px 0}.box{flex:1;border:2px dashed #aab;border-radius:10px;padding:12px;text-align:center}
+ .box img{max-width:100%;max-height:220px;margin-top:8px;border-radius:6px}
+ button,select{padding:10px 18px;font-size:15px;border-radius:8px;border:1px solid #556;margin-right:8px}
+ button{background:#2d3a8c;color:#fff;cursor:pointer} .res{margin-top:22px;padding:16px;border-radius:10px;background:#f2f4ff}
+ .MATCH{color:#0a7d33}.NO{color:#b3261e} table{width:100%;border-collapse:collapse;margin-top:10px}
+ td,th{border-bottom:1px solid #ccd;padding:6px;text-align:left;font-size:14px}
+</style></head><body>
+<h1>VisionPrint AI</h1><p class="sub">Rapid image matching using compact visual fingerprints</p>
+<div class="row">
+ <div class="box">Image 1<br><input type="file" id="f1" accept="image/*"><br><img id="p1"></div>
+ <div class="box">Image 2<br><input type="file" id="f2" accept="image/*"><br><img id="p2"></div>
+</div>
+<select id="method"><option value="agent">Agent (auto)</option><option>phash</option><option>orb</option><option>cnn</option></select>
+<button onclick="go()">Compare</button>
+<div id="out"></div>
+<script>
+for (const n of ["1","2"]) document.getElementById("f"+n).onchange=e=>{
+  document.getElementById("p"+n).src=URL.createObjectURL(e.target.files[0])}
+async function go(){
+  const a=f1.files[0], b=f2.files[0]; if(!a||!b) return alert("Pick two images");
+  const fd=new FormData(); fd.append("image1",a); fd.append("image2",b);
+  out.innerHTML="Comparing…";
+  const r=await fetch("/compare?method="+method.value,{method:"POST",body:fd});
+  const d=await r.json(); if(!r.ok){out.innerHTML="Error: "+d.detail;return}
+  const rows=(d.results||[d]).map(x=>`<tr><td>${x.method}</td><td>${x.score.toFixed(3)}</td><td>${x.detail}</td><td>${x.fingerprint_bytes} B</td><td>${x.time_ms.toFixed(1)} ms</td></tr>`).join("");
+  const score=d.final_score??d.score;
+  out.innerHTML=`<div class="res"><h2 class="${d.verdict=="MATCH"?"MATCH":"NO"}">${d.verdict} — ${score.toFixed(3)}</h2>
+   <p>${d.explanation||""}</p><table><tr><th>Method</th><th>Score</th><th>Detail</th><th>Fingerprint</th><th>Time</th></tr>${rows}</table></div>`;
+}
+</script>
+<hr style="margin:36px 0">
+<h2>Image library &amp; visual search</h2>
+<p class="sub">Add many images once (only their tiny fingerprints are stored), then search with any image.</p>
+<p><input type="file" id="lib" accept="image/*" multiple>
+<button onclick="addLib()">Add to library</button>
+<button onclick="clearLib()" style="background:#8c2d2d">Clear</button></p>
+<div id="libinfo" class="sub"></div>
+<p><b>Search with an image:</b> <input type="file" id="q" accept="image/*">
+<button onclick="doSearch()">Search</button></p>
+<div id="sres"></div>
+<script>
+async function refresh(){
+  const d=await (await fetch("/library")).json();
+  const kb=x=>(x/1024).toFixed(1)+" KB", mb=x=>(x/1048576).toFixed(2)+" MB";
+  libinfo.innerHTML=`${d.count} images in library · originals would use <b>${mb(d.original_total_bytes)}</b>, fingerprints use <b>${kb(d.fingerprint_total_bytes)}</b>`;
+}
+async function addLib(){
+  const fs=lib.files; if(!fs.length) return alert("Choose images");
+  const fd=new FormData(); for(const f of fs) fd.append("images",f);
+  libinfo.innerHTML="Adding…"; await fetch("/library/add",{method:"POST",body:fd}); refresh();
+}
+async function clearLib(){ await fetch("/library",{method:"DELETE"}); sres.innerHTML=""; refresh(); }
+async function doSearch(){
+  if(!q.files[0]) return alert("Choose a query image");
+  const fd=new FormData(); fd.append("image",q.files[0]);
+  const d=await (await fetch("/search?k=5",{method:"POST",body:fd})).json();
+  if(!d.results.length){sres.innerHTML="Library is empty.";return}
+  sres.innerHTML=`<p class="sub">Scanned ${d.total_images} fingerprints in ${d.stage1_ms} ms, re-ranked ${d.candidates_reranked} with ORB in ${d.stage2_ms} ms</p>
+   <div style="display:flex;gap:12px;flex-wrap:wrap">`+d.results.map(r=>`<div class="box" style="flex:0 0 140px">
+   <img src="/library/thumb/${r.id}" style="max-height:96px"><br><b>${r.score}</b><br><small>${r.name}<br>pHash ${r.phash_similarity} · ORB ${r.orb_score}</small></div>`).join("")+"</div>";
+}
+refresh();
+</script>
+</body></html>

@@ -1,0 +1,10 @@
+numpy
+opencv-python-headless
+fastapi
+uvicorn[standard]
+python-multipart
+# CNN features (optional but recommended). For CPU-only: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+# Optional: LLM-written explanations in the agent
+groq
