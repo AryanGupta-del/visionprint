@@ -77,6 +77,7 @@ input[type=range]{width:100%;accent-color:var(--amber)}
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab-anom" aria-selected="true">Anomaly Detection</button>
     <button class="tab" role="tab" id="tab-cmp" aria-selected="false">Image Comparison</button>
+    <button class="tab" role="tab" id="tab-doc" aria-selected="false">Document Inspection</button>
   </div>
   <div class="sp"></div>
   <label for="domain" class="sw"><span style="color:var(--mute)">Domain</span>
@@ -174,6 +175,18 @@ input[type=range]{width:100%;accent-color:var(--amber)}
   </aside>
 </main>
 
+<main id="page-doc" class="hidden">
+<aside class="card"><h3>Document upload</h3><input type="file" id="doc-file" accept=".jpg,.jpeg,.png,.bmp,.tif,.tiff" class="hidden"><button class="btn ghost" id="doc-upload">Select Document</button><p class="hint" id="doc-filename">No document selected</p><button class="btn" id="doc-go" disabled>Inspect Document</button><p class="note">JPG, PNG, BMP, TIFF. Maximum 25 MB. Use non-sensitive document samples.</p></aside>
+<section class="card view"><div class="vhead"><h2>Document Preview</h2><span class="chip" id="doc-chip">Waiting for upload</span></div><div class="pane tst" style="flex:1;min-height:340px"><div class="pl">DOCUMENT IMAGE</div><div class="pb" id="doc-preview">Select a document to preview</div></div><div id="doc-error" class="err hidden" role="alert"></div></section>
+<aside class="card"><div class="big"><div class="n idle" id="doc-score">--</div><div class="l idle" id="doc-grade">QUALITY SCORE / 100</div></div>
+<div class="row"><span>Brightness</span><span id="doc-brightness">--</span></div>
+<div class="row"><span>Contrast</span><span id="doc-contrast">--</span></div>
+<div class="row"><span>Sharpness</span><span id="doc-sharpness">--</span></div>
+<div class="row"><span>Content coverage</span><span id="doc-content">--</span></div>
+<div class="row"><span>Blank page</span><span id="doc-blank">--</span></div>
+<div class="row"><span>Resolution</span><span id="doc-resolution">--</span></div>
+<div class="status" id="doc-status"><b id="doc-status-title">Waiting for input</b><small id="doc-recommendation">Upload and inspect a document.</small></div><h3>Detected issues</h3><div class="regs" id="doc-issues">No inspection performed.</div><p class="note">Scores are heuristic estimates, not calibrated probabilities.</p></aside></main>
+
 <input type="file" id="fpick" accept="image/*" class="hidden">
 <input type="file" id="fmulti" accept="image/*" multiple class="hidden">
 
@@ -195,11 +208,15 @@ const thumb=f=>URL.createObjectURL(f);
 
 /* tabs */
 function tab(which){
+  $('page-doc').classList.toggle('hidden',which!=='doc');
+  $('tab-doc').setAttribute('aria-selected',which==='doc');
+  $('domain').disabled=which==='doc';
   $('page-anom').classList.toggle('hidden',which!=='anom');
   $('page-cmp').classList.toggle('hidden',which!=='cmp');
   $('tab-anom').setAttribute('aria-selected',which==='anom');
   $('tab-cmp').setAttribute('aria-selected',which==='cmp');
 }
+$('tab-doc').onclick=()=>tab('doc');
 $('tab-anom').onclick=()=>tab('anom');$('tab-cmp').onclick=()=>tab('cmp');
 fetch('/api/v2/domains').then(r=>r.json()).then(d=>{window.DOM=d;applyDomain()}).catch(()=>{});
 function applyDomain(){
@@ -316,6 +333,39 @@ function renderCmp(){
   $('cnote').textContent=r.caveat;$('cchip').textContent='Done';
 }
 renderSlots();updTrain();
+
+/* Document quality inspection */
+let docFile=null, docURL=null;
+$('doc-upload').onclick=()=>{$('doc-file').value='';$('doc-file').click()};
+function resetDoc(){
+  for(const k of ['brightness','contrast','sharpness','content','blank','resolution','score']) $('doc-'+k).textContent='--';
+  $('doc-score').className='n idle'; $('doc-grade').className='l idle'; $('doc-grade').textContent='QUALITY SCORE / 100';
+  $('doc-status').className='status'; $('doc-status-title').textContent='Waiting for inspection'; $('doc-recommendation').textContent='Select a document and inspect it.'; $('doc-issues').textContent='Not inspected yet.';
+}
+$('doc-file').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  hide($('doc-error')); resetDoc(); docFile=null; $('doc-go').disabled=true;
+  if(docURL)URL.revokeObjectURL(docURL); docURL=null;
+  $('doc-preview').textContent='No preview'; $('doc-filename').textContent=f.name;
+  if(f.size>25*1024*1024 || !/\.(jpe?g|png|bmp|tiff?)$/i.test(f.name)){show($('doc-error'),'Choose a supported image up to 25 MB.');$('doc-chip').textContent='Invalid file';return;}
+  docFile=f; docURL=URL.createObjectURL(f); const im=document.createElement('img'); im.alt='Document preview'; im.src=docURL;
+  im.onerror=()=>{$('doc-preview').textContent='Preview unavailable; inspection may still work.'}; $('doc-preview').replaceChildren(im);
+  $('doc-go').disabled=false; $('doc-chip').textContent='Ready for inspection';
+};
+$('doc-go').onclick=async()=>{
+  if(!docFile)return; hide($('doc-error')); resetDoc(); $('doc-go').disabled=true; $('doc-upload').disabled=true; $('doc-file').disabled=true; $('doc-chip').textContent='Inspecting...';
+  const fd=new FormData();fd.append('image',docFile);
+  try{
+    const r=await post('/api/v2/inspection/document',fd); const cls=r.grade==='GOOD'?'ok':r.grade==='POOR'?'bad-t':'idle';
+    $('doc-score').textContent=r.quality_score.toFixed(1); $('doc-score').className='n '+cls; $('doc-grade').textContent=r.grade+' QUALITY'; $('doc-grade').className='l '+cls;
+    for(const k of ['brightness','contrast','sharpness']) $('doc-'+k).textContent=r[k];
+    $('doc-content').textContent=r.content_percentage+'%'; $('doc-blank').textContent=r.blank_page?'Yes':'No'; $('doc-resolution').textContent=r.width+' x '+r.height;
+    $('doc-status').className='status '+(r.grade==='GOOD'?'good':r.grade==='POOR'?'bad':''); $('doc-status-title').textContent=r.grade+' document quality'; $('doc-recommendation').textContent=r.recommendation;
+    $('doc-issues').replaceChildren(); if(!r.issues.length)$('doc-issues').textContent='No obvious issues detected.'; else for(const issue of r.issues){const el=document.createElement('div');el.className='row';el.textContent=issue;$('doc-issues').appendChild(el);}
+    $('doc-chip').textContent='Inspection complete';
+  }catch(e){show($('doc-error'),e.message);$('doc-chip').textContent='Inspection failed';}finally{$('doc-go').disabled=false;$('doc-upload').disabled=false;$('doc-file').disabled=false;}
+};
+
 </script>
 </body>
 </html>
