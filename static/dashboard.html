@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VisionPrint 2.0 — Visual Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b0d;--panel:#131316;--panel2:#18181c;--line:#26262c;--text:#ececf0;--mute:#9a9aa5;--amber:#f5b942;--amber-d:#c98f1d;--green:#3ddc84;--red:#ef4444;--r:12px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:14px}
+button,select,input{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:20px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-family:"JetBrains Mono",monospace;font-weight:700;letter-spacing:.08em;font-size:15px}
+.brand b{color:var(--amber);font-weight:700}
+.tabs{display:flex;gap:4px;background:var(--panel);padding:3px;border-radius:10px;border:1px solid var(--line)}
+.tab{background:none;border:0;padding:7px 14px;border-radius:8px;cursor:pointer;color:var(--mute);font-weight:500}
+.tab[aria-selected=true]{background:var(--amber);color:#1a1200}
+.sp{flex:1}
+.sel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:36px}
+main{display:grid;grid-template-columns:288px minmax(0,1fr) 300px;gap:16px;padding:16px 20px;height:calc(100% - 62px);min-height:640px}
+@media(max-width:1000px){main{grid-template-columns:1fr;height:auto}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;overflow:auto}
+h3{margin:0 0 10px;font-size:11px;letter-spacing:.1em;color:var(--mute);font-weight:600;text-transform:uppercase}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{position:relative;aspect-ratio:1;border:1.5px dashed var(--line);border-radius:10px;background:var(--panel2);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mute);font-size:22px;overflow:hidden;padding:0}
+.slot:hover{border-color:var(--amber)}
+.slot img{width:100%;height:100%;object-fit:cover}
+.slot .x{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#000a;border:0;color:#fff;cursor:pointer;font-size:13px;line-height:1}
+.hint{color:var(--mute);font-size:12px;margin:8px 0 14px;text-align:center}
+.btn{width:100%;background:var(--amber);color:#1a1200;border:0;border-radius:10px;padding:12px;font-weight:700;cursor:pointer;min-height:44px}
+.btn:hover{background:#ffc95c}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.field{margin:14px 0}
+.field label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.field small{display:flex;justify-content:space-between;color:var(--mute);font-size:11px;margin-top:4px}
+.field select{width:100%}
+input[type=range]{width:100%;accent-color:var(--amber)}
+.view{display:flex;flex-direction:column;gap:12px;height:100%;min-height:0}
+.vhead{display:flex;align-items:center;gap:10px}
+.vhead h2{margin:0;font-size:14px;font-weight:600}
+.chip{margin-left:auto;font-size:11px;padding:4px 10px;border-radius:99px;background:#f5b94222;color:var(--amber);border:1px solid #f5b94255}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:340px}
+.pane{border:2px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;position:relative;background:#0a0a0c;overflow:hidden}
+.pane.ref{border-color:#3ddc8499}.pane.tst{border-color:#f5b94299}.pane.bad{border-color:var(--red)}
+.pl{font-size:11px;font-weight:700;letter-spacing:.08em;padding:7px 10px;display:flex;gap:6px;align-items:center}
+.ref .pl{background:#3ddc8422;color:var(--green)}.tst .pl{background:#f5b94222;color:var(--amber)}.bad .pl{background:#ef444433;color:#ff8080}
+.pl .r{margin-left:auto}
+.pb{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+.pb img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.drop{color:var(--mute);text-align:center;padding:20px;cursor:pointer;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:none;border:0}
+.drop:hover,.drop.over{color:var(--amber)}
+.tog{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer}
+.big{text-align:center;padding:10px 0 14px;border-bottom:1px solid var(--line)}
+.big .n{font-size:56px;font-weight:700;line-height:1;font-family:"JetBrains Mono",monospace}
+.big .l{margin-top:6px;font-size:13px;font-weight:700;letter-spacing:.06em}
+.ok{color:var(--green)}.bad-t{color:var(--red)}.idle{color:var(--mute)}
+.row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #1d1d22;gap:10px}
+.row span:first-child{color:var(--mute)}.row span:last-child{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.status{margin:14px 0;border-radius:10px;padding:12px;border:1px solid var(--line);background:var(--panel2)}
+.status.bad{border-color:#ef444466;background:#ef444414}.status.good{border-color:#3ddc8466;background:#3ddc8414}
+.status b{display:block}.status small{color:var(--mute)}
+.note{font-size:11.5px;color:var(--mute);line-height:1.5;margin-top:14px}
+.err{background:#ef444418;border:1px solid #ef444466;color:#ffb0b0;border-radius:8px;padding:10px;margin-top:10px;font-size:12.5px}
+.regs{max-height:150px;overflow:auto;margin-top:8px;font-size:12px;font-variant-numeric:tabular-nums}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px}
+.hidden{display:none!important}
+.spin{width:16px;height:16px;border:2px solid #fff4;border-top-color:var(--amber);border-radius:50%;animation:s .7s linear infinite;display:inline-block;vertical-align:-3px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">VISION<b>PRINT</b> 2.0</div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-anom" aria-selected="true">Anomaly Detection</button>
+    <button class="tab" role="tab" id="tab-cmp" aria-selected="false">Image Comparison</button>
+  </div>
+  <div class="sp"></div>
+  <label for="domain" class="sw"><span style="color:var(--mute)">Domain</span>
+    <select id="domain" class="sel">
+      <option value="industrial">Industrial inspection</option>
+      <option value="satellite">Satellite / remote sensing</option>
+      <option value="medical">Medical (research only)</option>
+      <option value="general">General</option>
+    </select></label>
+</header>
+
+<!-- ============ ANOMALY ============ -->
+<main id="page-anom">
+  <aside class="card">
+    <h3>Reference images (good samples)</h3>
+    <div class="slots" id="slots"></div>
+    <p class="hint">Click slots above to upload reference images.</p>
+    <button class="btn" id="train" disabled>Train</button>
+    <p class="hint" id="trainmsg">Add 1–6 reference images of defect-free items.</p>
+    <h3 style="margin-top:18px">Detection settings</h3>
+    <div class="field"><label for="backbone">Backbone</label>
+      <select id="backbone" class="sel"><option value="resnet18">ResNet-18 (ImageNet)</option></select>
+      <small>Pretrained feature extractor</small></div>
+    <div class="field"><label for="layers">Feature layers</label>
+      <select id="layers" class="sel"><option value="l2l3">Layer 2 + 3 (recommended)</option><option value="l2">Layer 2 (fine detail)</option><option value="l3">Layer 3 (semantic)</option></select></div>
+    <div class="field"><label for="sens">Detection sensitivity <b id="sensv">0.7</b></label>
+      <input type="range" id="sens" min="0" max="1" step="0.05" value="0.7">
+      <small><span>Fewer false alarms</span><span>Catch all defects</span></small></div>
+    <div class="field"><label for="coreset">Coreset sampling <b id="coresetv">50%</b></label>
+      <input type="range" id="coreset" min="5" max="100" step="5" value="50">
+      <small><span>Fast</span><span>Accurate</span></small></div>
+  </aside>
+
+  <section class="card view">
+    <div class="vhead"><h2>Test image</h2><span class="chip" id="achip">Train a model to begin</span></div>
+    <div class="panes">
+      <div class="pane ref"><div class="pl">● GOOD REFERENCE</div><div class="pb"><div class="drop" style="cursor:default" id="aref">First reference appears here</div></div></div>
+      <div class="pane tst" id="atst"><div class="pl"><span>TEST RESULT</span><span class="r" id="atag"></span></div>
+        <div class="pb" id="atbody"><button class="drop" id="adrop">Drop a test image or click to upload<small>JPG · PNG · BMP · TIFF</small></button></div></div>
+    </div>
+    <div id="aerr" class="err hidden"></div>
+  </section>
+
+  <aside class="card">
+    <div class="big"><div class="n idle" id="anum">—</div><div class="l idle" id="alabel">NO RESULT YET</div></div>
+    <div class="row"><span>Distance score (L2)</span><span id="a1">—</span></div>
+    <div class="row"><span>Decision threshold</span><span id="a2">—</span></div>
+    <div class="row"><span>Inference time</span><span id="a3">—</span></div>
+    <div class="row"><span>Image resolution</span><span id="a4">—</span></div>
+    <div class="row"><span>Reference bank</span><span id="a5">—</span></div>
+    <div class="status" id="astatus"><b id="as1">Waiting for input</b><small id="as2">Train, then upload a test image.</small></div>
+    <div class="row"><span>Peak intensity</span><span id="a6">—</span></div>
+    <div class="row"><span>Affected patches</span><span id="a7">—</span></div>
+    <div class="row"><span>Sensitivity</span><span id="a8">—</span></div>
+    <p class="note" id="anote"></p>
+  </aside>
+</main>
+
+<!-- ============ COMPARE ============ -->
+<main id="page-cmp" class="hidden">
+  <aside class="card">
+    <h3>Images</h3>
+    <div class="slots" style="grid-template-columns:1fr 1fr">
+      <button class="slot" id="cslot-r" aria-label="Upload reference image">+</button>
+      <button class="slot" id="cslot-t" aria-label="Upload second image">+</button>
+    </div>
+    <p class="hint">Left: reference · Right: image to compare.</p>
+    <button class="btn" id="cgo" disabled>Compare</button>
+    <h3 style="margin-top:18px">Settings</h3>
+    <div class="field"><label class="sw"><input type="checkbox" id="calign" checked> Align images first (ORB + RANSAC)</label></div>
+    <div class="field"><label for="cthr">Change threshold <b id="cthrv">auto</b></label>
+      <input type="range" id="cthr" min="0.02" max="0.6" step="0.01" value="0.15">
+      <small><span>Sensitive</span><span>Strict</span></small></div>
+    <p class="note">Baseline method: aligned absolute difference + SSIM. A highlighted region is a visual observation, not proof of cause.</p>
+  </aside>
+  <section class="card view">
+    <div class="vhead"><h2>Comparison</h2><span class="chip" id="cchip">Upload two images</span></div>
+    <div class="panes">
+      <div class="pane ref"><div class="pl">● REFERENCE</div><div class="pb" id="cbr"><div class="drop" style="cursor:default">Reference</div></div></div>
+      <div class="pane tst" id="cpt"><div class="pl"><span>CHANGES</span><span class="r" id="ctag"></span></div><div class="pb" id="cbt"><div class="drop" style="cursor:default">Result</div></div></div>
+    </div>
+    <div id="cerr" class="err hidden"></div>
+  </section>
+  <aside class="card">
+    <div class="big"><div class="n idle" id="cnum">—</div><div class="l idle" id="clabel">CHANGED AREA</div></div>
+    <div class="row"><span>SSIM (global)</span><span id="c1">—</span></div>
+    <div class="row"><span>Changed regions</span><span id="c2">—</span></div>
+    <div class="row"><span>Alignment</span><span id="c3">—</span></div>
+    <div class="row"><span>Threshold</span><span id="c4">—</span></div>
+    <div class="row"><span>Processing time</span><span id="c5">—</span></div>
+    <div class="row"><span>Resolution</span><span id="c6">—</span></div>
+    <h3 style="margin-top:14px">Largest regions (x, y, w×h)</h3>
+    <div class="regs" id="cregs">—</div>
+    <p class="note" id="cnote"></p>
+  </aside>
+</main>
+
+<input type="file" id="fpick" accept="image/*" class="hidden">
+<input type="file" id="fmulti" accept="image/*" multiple class="hidden">
+
+<script>
+const $=id=>document.getElementById(id);
+const dom=()=>$('domain').value;
+let pickCb=null;
+function pickOne(cb){pickCb=cb;$('fpick').value='';$('fpick').click()}
+$('fpick').onchange=e=>{const f=e.target.files[0];if(f&&pickCb)pickCb(f)};
+function show(el,msg){el.textContent=msg;el.classList.remove('hidden')}
+function hide(el){el.classList.add('hidden')}
+async function post(url,fd){
+  const r=await fetch(url,{method:'POST',body:fd});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.detail||('Request failed ('+r.status+')'));
+  return j;
+}
+const thumb=f=>URL.createObjectURL(f);
+
+/* tabs */
+function tab(which){
+  $('page-anom').classList.toggle('hidden',which!=='anom');
+  $('page-cmp').classList.toggle('hidden',which!=='cmp');
+  $('tab-anom').setAttribute('aria-selected',which==='anom');
+  $('tab-cmp').setAttribute('aria-selected',which==='cmp');
+}
+$('tab-anom').onclick=()=>tab('anom');$('tab-cmp').onclick=()=>tab('cmp');
+fetch('/api/v2/domains').then(r=>r.json()).then(d=>{window.DOM=d;applyDomain()}).catch(()=>{});
+function applyDomain(){
+  const c=(window.DOM||{})[dom()];if(!c)return;
+  $('sens').value=c.anomaly_sensitivity;$('sensv').textContent=c.anomaly_sensitivity;
+  $('cthr').value=c.diff_threshold;$('cthrv').textContent=c.diff_threshold;
+  $('anote').textContent=c.caveat;$('cnote').textContent=c.caveat;
+  trained=false;updTrain();
+}
+$('domain').onchange=applyDomain;
+
+/* ---------- anomaly ---------- */
+const refs=new Array(6).fill(null);let trained=false,lastTest=null,lastRes=null,heatOn=true;
+function renderSlots(){
+  const box=$('slots');box.innerHTML='';
+  refs.forEach((f,i)=>{
+    const b=document.createElement('button');b.className='slot';b.setAttribute('aria-label','Reference slot '+(i+1));
+    if(f){const im=document.createElement('img');im.src=f._u;im.alt='Reference '+(i+1);b.appendChild(im);
+      const x=document.createElement('span');x.className='x';x.textContent='×';x.setAttribute('aria-label','Remove');
+      x.onclick=e=>{e.stopPropagation();refs[i]=null;trained=false;renderSlots();updTrain()};b.appendChild(x)}
+    else b.textContent='+';
+    b.onclick=()=>pickOne(file=>{file._u=thumb(file);refs[i]=file;trained=false;renderSlots();updTrain()});
+    box.appendChild(b)});
+  const first=refs.find(Boolean);
+  $('aref').innerHTML='';
+  if(first){const im=document.createElement('img');im.src=first._u;im.style.cssText='max-width:100%;max-height:100%;object-fit:contain';$('aref').style.cssText='padding:0';$('aref').appendChild(im)}
+  else $('aref').textContent='First reference appears here';
+}
+function updTrain(){
+  const n=refs.filter(Boolean).length;$('train').disabled=n<1;
+  $('trainmsg').textContent=n?`${n} reference image${n>1?'s':''} selected.`:'Add 1–6 reference images of defect-free items.';
+  $('achip').textContent=trained?'Model ready':'Train a model to begin';
+}
+$('train').onclick=async()=>{
+  hide($('aerr'));const b=$('train');b.disabled=true;b.innerHTML='<span class="spin"></span>Training…';
+  const fd=new FormData();refs.filter(Boolean).forEach(f=>fd.append('references',f));
+  fd.append('domain',dom());fd.append('backbone',$('backbone').value);fd.append('layers',$('layers').value);fd.append('coreset_pct',$('coreset').value);
+  try{const j=await post('/api/v2/anomaly/train',fd);trained=true;
+    $('trainmsg').textContent=`Bank: ${j.bank_patches} of ${j.total_patches} patches`+(j.pretrained?'':' · offline: random weights (results unreliable)');
+    $('achip').textContent='Model ready';if(lastTest)detect()}
+  catch(e){show($('aerr'),e.message)}
+  b.textContent='Train';updTrain();
+};
+$('sens').oninput=()=>{$('sensv').textContent=$('sens').value};
+$('sens').onchange=()=>{if(lastTest&&trained)detect()};
+$('coreset').oninput=()=>{$('coresetv').textContent=$('coreset').value+'%';trained=false;updTrain()};
+$('backbone').onchange=$('layers').onchange=()=>{trained=false;updTrain()};
+
+function setTest(f){lastTest=f;detect()}
+$('adrop').onclick=()=>pickOne(setTest);
+const ap=$('atbody');
+['dragover','dragenter'].forEach(ev=>ap.addEventListener(ev,e=>{e.preventDefault();ap.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>ap.addEventListener(ev,e=>{e.preventDefault();ap.classList.remove('over')}));
+ap.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)setTest(f)});
+
+async function detect(){
+  hide($('aerr'));
+  if(!trained){show($('aerr'),'Train the model first (Train button).');return}
+  $('achip').innerHTML='<span class="spin"></span>Analysing…';
+  const fd=new FormData();fd.append('image',lastTest);fd.append('domain',dom());fd.append('sensitivity',$('sens').value);
+  try{lastRes=await post('/api/v2/anomaly/detect',fd);renderAnom()}
+  catch(e){show($('aerr'),e.message);$('achip').textContent='Error'}
+}
+function renderAnom(){
+  const r=lastRes,bad=r.is_anomaly;
+  $('atst').classList.toggle('bad',bad);$('atag').textContent=bad?'● DEFECT':'● OK';
+  const body=$('atbody');body.innerHTML='';
+  const im=document.createElement('img');im.src=heatOn?r.images.overlay:r.images.test;im.alt='Test result';body.appendChild(im);
+  const t=document.createElement('button');t.className='tog';t.textContent=heatOn?'Hide heatmap':'Show heatmap';
+  t.onclick=()=>{heatOn=!heatOn;renderAnom()};body.appendChild(t);
+  const x=document.createElement('button');x.className='tog';x.style.left='auto';x.style.right='10px';x.style.transform='none';x.textContent='New image';x.onclick=()=>pickOne(setTest);body.appendChild(x);
+  $('anum').textContent=r.anomaly_score_pct;$('anum').className='n '+(bad?'bad-t':'ok');
+  $('alabel').textContent=bad?'DEFECT DETECTED':'NO DEFECT FOUND';$('alabel').className='l '+(bad?'bad-t':'ok');
+  $('a1').textContent=r.score.toFixed(4);$('a2').textContent=r.threshold.toFixed(4);
+  $('a3').textContent=r.processing_ms+'ms';$('a4').textContent=r.resolution.join('×');
+  $('a5').textContent=r.bank_patches+' patches';
+  $('astatus').className='status '+(bad?'bad':'good');
+  $('as1').textContent=bad?'Anomaly detected':'Within normal range';
+  $('as2').textContent=(r.margin_pct>=0?'+':'')+r.margin_pct+'% vs threshold (not a calibrated probability)';
+  $('a6').textContent=r.peak_intensity_pct+'%';$('a7').textContent=r.affected_patches+' / '+r.total_patches;$('a8').textContent=r.sensitivity;
+  $('anote').textContent=(r.pretrained_backbone?'':'Backbone weights unavailable: results are not meaningful. ')+r.caveat;
+  $('achip').textContent='Image loaded';
+}
+
+/* ---------- compare ---------- */
+let cref=null,ctst=null;
+function cslot(id,setf){
+  $(id).onclick=()=>pickOne(f=>{f._u=thumb(f);setf(f);$(id).innerHTML='';const im=document.createElement('img');im.src=f._u;$(id).appendChild(im);$('cgo').disabled=!(cref&&ctst)})}
+cslot('cslot-r',f=>cref=f);cslot('cslot-t',f=>ctst=f);
+$('cthr').oninput=()=>$('cthrv').textContent=$('cthr').value;
+let cres=null,cheat=true;
+$('cgo').onclick=async()=>{
+  hide($('cerr'));$('cchip').innerHTML='<span class="spin"></span>Comparing…';
+  const fd=new FormData();fd.append('reference',cref);fd.append('test',ctst);fd.append('domain',dom());
+  fd.append('align',$('calign').checked);fd.append('threshold',$('cthr').value);
+  try{cres=await post('/api/v2/diff',fd);renderCmp()}catch(e){show($('cerr'),e.message);$('cchip').textContent='Error'}
+};
+function renderCmp(){
+  const r=cres;
+  const put=(id,src,extra)=>{const b=$(id);b.innerHTML='';const i=document.createElement('img');i.src=src;b.appendChild(i);if(extra)b.appendChild(extra)};
+  put('cbr',r.images.reference);
+  const t=document.createElement('button');t.className='tog';t.textContent=cheat?'Hide heatmap':'Show heatmap';t.onclick=()=>{cheat=!cheat;renderCmp()};
+  put('cbt',cheat?r.images.overlay:r.images.test,t);
+  const ch=r.region_count>0;$('cpt').classList.toggle('bad',ch);$('ctag').textContent=ch?'● CHANGES':'● NONE';
+  $('cnum').textContent=r.changed_area_pct.toFixed(2)+'%';$('cnum').className='n '+(ch?'bad-t':'ok');
+  $('clabel').textContent=ch?'OF AREA CHANGED':'NO CHANGE FOUND';$('clabel').className='l '+(ch?'bad-t':'ok');
+  $('c1').textContent=r.ssim.toFixed(4);$('c2').textContent=r.region_count;
+  $('c3').textContent=r.alignment.aligned?`aligned (${r.alignment.inliers} inliers)`:('not aligned'+(r.alignment.reason?` (${r.alignment.reason})`:''));
+  $('c4').textContent=r.threshold;$('c5').textContent=r.processing_ms+'ms';$('c6').textContent=r.resolution.join('×');
+  $('cregs').textContent='';
+  r.regions.slice(0,8).forEach(g=>{const d=document.createElement('div');d.className='row';
+    d.innerHTML='<span></span><span></span>';d.children[0].textContent=`${g.x}, ${g.y}`;d.children[1].textContent=`${g.w}×${g.h}`;$('cregs').appendChild(d)});
+  if(!r.regions.length)$('cregs').textContent='None';
+  $('cnote').textContent=r.caveat;$('cchip').textContent='Done';
+}
+renderSlots();updTrain();
+</script>
+</body>
+</html>

@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi import Response
 from fastapi.middleware.cors import CORSMiddleware
 from . import fingerprints as fp, similarity as sim, agent, db
+from .routes_v2 import router as v2_router
 
 app = FastAPI(title="VisionPrint AI")
 app.add_middleware(
@@ -14,12 +15,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(v2_router)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
 @app.get("/")
 def home():
     return FileResponse("static/index.html")
+
+
+@app.get("/dashboard")
+def dashboard():
+    return FileResponse("static/dashboard.html")
 
 
 @app.get("/health")

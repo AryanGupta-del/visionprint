@@ -1,4 +1,5 @@
 numpy
+scikit-image
 opencv-python-headless
 fastapi
 uvicorn[standard]
