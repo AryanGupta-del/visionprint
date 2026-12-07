@@ -6,6 +6,7 @@ from fastapi import Response
 from fastapi.middleware.cors import CORSMiddleware
 from . import fingerprints as fp, similarity as sim, agent, db
 from .routes_v2 import router as v2_router
+from .routes_inspection import router as inspection_router
 
 app = FastAPI(title="VisionPrint AI")
 app.add_middleware(
@@ -16,6 +17,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(v2_router)
+app.include_router(inspection_router)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
