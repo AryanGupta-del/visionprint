@@ -4,8 +4,16 @@ opencv-python-headless
 fastapi
 uvicorn[standard]
 python-multipart
-# CNN features (optional but recommended). For CPU-only: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+# Deep learning and CNN features
 torch
 torchvision
-# Optional: LLM-written explanations in the agent
+
+# LLM-written explanations
 groq
+
+# Document OCR
+transformers==5.26.0
+sentencepiece==0.2.3
+protobuf==7.36.2
+Pillow
